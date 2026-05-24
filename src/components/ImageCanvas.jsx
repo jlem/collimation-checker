@@ -14,10 +14,12 @@ function getTooltipText(mode, placingType) {
 export default function ImageCanvas({
   image, mode, placingType, zoom, panOffset, setPanOffset,
   shapes, selectedId, pendingPoints, pendingColor,
-  onWheelZoom, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
+  onWheelZoom, showZoomHint, onDismissZoomHint,
+  onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
 }) {
   const canvasRef = useRef(null)
   const tooltipRef = useRef(null)
+  const zoomHintRef = useRef(null)
   const stateRef = useRef({})
   const mousePosRef = useRef(null)
   const isDraggingRef = useRef(false)
@@ -25,7 +27,8 @@ export default function ImageCanvas({
 
   stateRef.current = {
     image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor,
-    onWheelZoom, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
+    onWheelZoom, showZoomHint, onDismissZoomHint,
+    onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
   }
 
   // ─── Draw ───────────────────────────────────────────────────────────────────
@@ -313,13 +316,16 @@ export default function ImageCanvas({
     if (e.buttons === 1 && dragStartRef.current) {
       const dx = sx - dragStartRef.current.mouseX
       const dy = sy - dragStartRef.current.mouseY
-      if (!isDraggingRef.current && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) isDraggingRef.current = true
+      if (!isDraggingRef.current && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+        isDraggingRef.current = true
+        stateRef.current.onDismissZoomHint?.()
+      }
       if (isDraggingRef.current) {
         setPanOffset({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy })
       }
     } else {
       mousePosRef.current = screenToImage(sx, sy)
-      const { mode, placingType } = stateRef.current
+      const { mode, placingType, showZoomHint } = stateRef.current
       const needsPreviewDraw =
         mode === 'place-second' ||
         (mode === 'place-third' && placingType === 'circle') ||
@@ -333,6 +339,13 @@ export default function ImageCanvas({
         tip.style.top = `${sy + 16}px`
         tip.style.opacity = text ? '1' : '0'
       }
+
+      const hint = zoomHintRef.current
+      if (hint) {
+        hint.style.left = `${sx + 16}px`
+        hint.style.top = `${sy + 16}px`
+        hint.style.opacity = showZoomHint ? '1' : '0'
+      }
     }
   }, [screenToImage, setPanOffset, draw])
 
@@ -341,6 +354,7 @@ export default function ImageCanvas({
   const handleMouseLeave = useCallback(() => {
     dragStartRef.current = null
     if (tooltipRef.current) tooltipRef.current.style.opacity = '0'
+    if (zoomHintRef.current) zoomHintRef.current.style.opacity = '0'
     if (mousePosRef.current !== null) {
       mousePosRef.current = null
       const { mode, placingType } = stateRef.current
@@ -469,6 +483,9 @@ export default function ImageCanvas({
       {swatchOverlay}
       <div ref={tooltipRef} className="canvas-tooltip">
         {getTooltipText(mode, placingType)}
+      </div>
+      <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 200, whiteSpace: 'normal', lineHeight: 1.5 }}>
+        Use mouse wheel to zoom in and out. Click and drag to pan around.
       </div>
     </div>
   )

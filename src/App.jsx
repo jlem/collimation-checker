@@ -15,6 +15,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null)
   const [pendingPoints, setPendingPoints] = useState([])
   const [pendingColor, setPendingColor] = useState(null)
+  const [showZoomHint, setShowZoomHint] = useState(false)
 
   const canvasSizeRef = useRef({ width: 0, height: 0 })
 
@@ -26,6 +27,7 @@ export default function App() {
     const { width, height } = canvasSizeRef.current
     setImage(img)
     setMode('idle')
+    setShowZoomHint(true)
     setZoom(1)
     setShapes([])
     setSelectedId(null)
@@ -40,7 +42,10 @@ export default function App() {
   const handleWheelZoom = useCallback((newZoom, newPanOffset) => {
     setZoom(newZoom)
     setPanOffset(newPanOffset)
+    setShowZoomHint(false)
   }, [])
+
+  const handleDismissZoomHint = useCallback(() => setShowZoomHint(false), [])
 
   const handleNewCircle = useCallback(() => {
     const used = new Set(shapes.map(s => s.color))
@@ -143,6 +148,8 @@ export default function App() {
           pendingPoints={pendingPoints}
           pendingColor={pendingColor}
           onWheelZoom={handleWheelZoom}
+          showZoomHint={showZoomHint}
+          onDismissZoomHint={handleDismissZoomHint}
           onCanvasClick={handleCanvasClick}
           onSelectShape={handleSelectShape}
           onMoveShape={handleMoveShape}
