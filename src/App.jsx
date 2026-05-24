@@ -1,18 +1,20 @@
 import { useState, useRef, useCallback } from 'react'
 import ImageCanvas from './components/ImageCanvas'
 import Sidebar from './components/Sidebar'
-import { COLORS, circumscribedCircle } from './constants'
+import { COLORS, circumscribedCircle, fitEllipse } from './constants'
 import './App.css'
 
 export default function App() {
   const [image, setImage] = useState(null)
-  const [mode, setMode] = useState('upload') // upload | zoom-setup | idle | place-first | place-second | place-third
+  // upload | zoom-setup | idle | place-first | place-second | place-third | place-fourth
+  const [mode, setMode] = useState('upload')
+  const [placingType, setPlacingType] = useState(null) // 'circle' | 'ellipse'
   const [zoom, setZoom] = useState(1)
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
   const [zoomAnchor, setZoomAnchor] = useState(null)
-  const [circles, setCircles] = useState([])
+  const [shapes, setShapes] = useState([]) // { id, type:'circle'|'ellipse', color, ...params }
   const [selectedId, setSelectedId] = useState(null)
-  const [pendingPoints, setPendingPoints] = useState([]) // accumulates up to 2 points before circle is placed
+  const [pendingPoints, setPendingPoints] = useState([])
 
   const canvasSizeRef = useRef({ width: 0, height: 0 })
 
@@ -25,9 +27,10 @@ export default function App() {
     setImage(img)
     setMode('zoom-setup')
     setZoom(1)
-    setCircles([])
+    setShapes([])
     setSelectedId(null)
     setPendingPoints([])
+    setPlacingType(null)
     setZoomAnchor(null)
     setPanOffset({
       x: (width - img.naturalWidth) / 2,
@@ -35,9 +38,7 @@ export default function App() {
     })
   }, [])
 
-  const handleSetZoomAnchor = useCallback((pt) => {
-    setZoomAnchor(pt)
-  }, [])
+  const handleSetZoomAnchor = useCallback((pt) => setZoomAnchor(pt), [])
 
   const handleZoomChange = useCallback((newZoom) => {
     if (!zoomAnchor) return
@@ -49,12 +50,18 @@ export default function App() {
     })
   }, [zoomAnchor])
 
-  const handleAcceptZoom = useCallback(() => {
-    setMode('idle')
-  }, [])
+  const handleAcceptZoom = useCallback(() => setMode('idle'), [])
 
   const handleNewCircle = useCallback(() => {
     setMode('place-first')
+    setPlacingType('circle')
+    setSelectedId(null)
+    setPendingPoints([])
+  }, [])
+
+  const handleNewEllipse = useCallback(() => {
+    setMode('place-first')
+    setPlacingType('ellipse')
     setSelectedId(null)
     setPendingPoints([])
   }, [])
@@ -63,18 +70,40 @@ export default function App() {
     if (mode === 'place-first') {
       setPendingPoints([imagePoint])
       setMode('place-second')
+
     } else if (mode === 'place-second') {
       setPendingPoints(prev => [...prev, imagePoint])
       setMode('place-third')
+
     } else if (mode === 'place-third') {
+      if (placingType === 'circle') {
+        setPendingPoints(prev => {
+          const [p1, p2] = prev
+          const result = circumscribedCircle(p1, p2, imagePoint)
+          if (result && result.r > 2) {
+            const id = crypto.randomUUID()
+            setShapes(s => {
+              const color = COLORS[s.length % COLORS.length]
+              return [...s, { id, type: 'circle', color, ...result }]
+            })
+            setSelectedId(id)
+          }
+          return []
+        })
+        setMode('idle')
+      } else {
+        setPendingPoints(prev => [...prev, imagePoint])
+        setMode('place-fourth')
+      }
+
+    } else if (mode === 'place-fourth') {
       setPendingPoints(prev => {
-        const [p1, p2] = prev
-        const result = circumscribedCircle(p1, p2, imagePoint)
-        if (result && result.r > 2) {
+        const result = fitEllipse([...prev, imagePoint])
+        if (result && result.a > 2) {
           const id = crypto.randomUUID()
-          setCircles(c => {
-            const color = COLORS[c.length % COLORS.length]
-            return [...c, { id, ...result, color }]
+          setShapes(s => {
+            const color = COLORS[s.length % COLORS.length]
+            return [...s, { id, type: 'ellipse', color, ...result }]
           })
           setSelectedId(id)
         }
@@ -82,22 +111,25 @@ export default function App() {
       })
       setMode('idle')
     }
-  }, [mode])
+  }, [mode, placingType])
 
-  const handleSelectCircle = useCallback((id) => {
-    setSelectedId(id)
-  }, [])
+  const handleSelectShape = useCallback((id) => setSelectedId(id), [])
 
-  const handleMoveCircle = useCallback((dx, dy) => {
-    setCircles(prev => prev.map(c =>
-      c.id === selectedId ? { ...c, cx: c.cx + dx, cy: c.cy + dy } : c
+  const handleMoveShape = useCallback((dx, dy) => {
+    setShapes(prev => prev.map(s =>
+      s.id === selectedId ? { ...s, cx: s.cx + dx, cy: s.cy + dy } : s
     ))
   }, [selectedId])
 
-  const handleResizeCircle = useCallback((dr) => {
-    setCircles(prev => prev.map(c =>
-      c.id === selectedId ? { ...c, r: Math.max(1, c.r + dr) } : c
-    ))
+  const handleResizeShape = useCallback((dr) => {
+    setShapes(prev => prev.map(s => {
+      if (s.id !== selectedId) return s
+      if (s.type === 'circle') return { ...s, r: Math.max(1, s.r + dr) }
+      // For ellipses scale both axes proportionally
+      const scale = (s.a + dr) / s.a
+      if (scale <= 0) return s
+      return { ...s, a: s.a * scale, b: s.b * scale }
+    }))
   }, [selectedId])
 
   return (
@@ -106,33 +138,36 @@ export default function App() {
         <ImageCanvas
           image={image}
           mode={mode}
+          placingType={placingType}
           zoom={zoom}
           panOffset={panOffset}
           setPanOffset={setPanOffset}
-          circles={circles}
+          shapes={shapes}
           selectedId={selectedId}
           pendingPoints={pendingPoints}
           zoomAnchor={zoomAnchor}
           onSetZoomAnchor={handleSetZoomAnchor}
           onCanvasClick={handleCanvasClick}
-          onSelectCircle={handleSelectCircle}
-          onMoveCircle={handleMoveCircle}
-          onResizeCircle={handleResizeCircle}
+          onSelectShape={handleSelectShape}
+          onMoveShape={handleMoveShape}
+          onResizeShape={handleResizeShape}
           onCanvasSizeChange={handleCanvasSizeChange}
         />
       </div>
       <Sidebar
         image={image}
         mode={mode}
+        placingType={placingType}
         zoom={zoom}
         zoomAnchor={zoomAnchor}
-        circles={circles}
+        shapes={shapes}
         selectedId={selectedId}
         onImageUpload={handleImageUpload}
         onZoomChange={handleZoomChange}
         onAcceptZoom={handleAcceptZoom}
         onNewCircle={handleNewCircle}
-        onSelectCircle={handleSelectCircle}
+        onNewEllipse={handleNewEllipse}
+        onSelectShape={handleSelectShape}
       />
     </div>
   )
