@@ -3,6 +3,41 @@ import { COLORS, circumscribedCircle, fitEllipse } from '../constants'
 
 const PLACING_MODES = new Set(['place-first', 'place-second', 'place-third', 'place-fourth'])
 
+function ZoomPanIcon() {
+  return (
+    <svg
+      width="52" height="22"
+      viewBox="0 0 52 22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: 'block', flexShrink: 0 }}
+    >
+      {/* ── Mouse with scroll wheel ── */}
+      <rect x="3" y="1" width="12" height="18" rx="5.5" />
+      {/* Left / right button divider */}
+      <line x1="9" y1="1" x2="9" y2="7.5" />
+      {/* Scroll wheel (filled pill) */}
+      <rect x="7.5" y="2.5" width="3" height="4.5" rx="1.5" fill="currentColor" stroke="none" />
+
+      {/* ── Four-way pan arrows (centre 38, 11) ── */}
+      {/* Cross arms */}
+      <line x1="38" y1="3.5" x2="38" y2="18.5" />
+      <line x1="31" y1="11" x2="45" y2="11" />
+      {/* Up */}
+      <polyline points="35.5,6  38,3  40.5,6" />
+      {/* Down */}
+      <polyline points="35.5,16  38,19  40.5,16" />
+      {/* Left */}
+      <polyline points="33.5,8.5  31,11  33.5,13.5" />
+      {/* Right */}
+      <polyline points="42.5,8.5  45,11  42.5,13.5" />
+    </svg>
+  )
+}
+
 function getTooltipText(mode, placingType) {
   if (mode === 'place-first') return 'Place first point'
   if (mode === 'place-second') return 'Place second point'
@@ -484,7 +519,8 @@ export default function ImageCanvas({
       <div ref={tooltipRef} className="canvas-tooltip">
         {getTooltipText(mode, placingType)}
       </div>
-      <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 200, whiteSpace: 'normal', lineHeight: 1.5 }}>
+      <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 220, whiteSpace: 'normal', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <ZoomPanIcon />
         Use mouse wheel to zoom in and out. Click and drag to pan around.
       </div>
     </div>
