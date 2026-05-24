@@ -15,6 +15,7 @@ export default function App() {
   const [shapes, setShapes] = useState([]) // { id, type:'circle'|'ellipse', color, ...params }
   const [selectedId, setSelectedId] = useState(null)
   const [pendingPoints, setPendingPoints] = useState([])
+  const [pendingColor, setPendingColor] = useState(null)
 
   const canvasSizeRef = useRef({ width: 0, height: 0 })
 
@@ -53,18 +54,22 @@ export default function App() {
   const handleAcceptZoom = useCallback(() => setMode('idle'), [])
 
   const handleNewCircle = useCallback(() => {
+    const used = new Set(shapes.map(s => s.color))
+    setPendingColor(COLORS.find(c => !used.has(c)) ?? COLORS[shapes.length % COLORS.length])
     setMode('place-first')
     setPlacingType('circle')
     setSelectedId(null)
     setPendingPoints([])
-  }, [])
+  }, [shapes])
 
   const handleNewEllipse = useCallback(() => {
+    const used = new Set(shapes.map(s => s.color))
+    setPendingColor(COLORS.find(c => !used.has(c)) ?? COLORS[shapes.length % COLORS.length])
     setMode('place-first')
     setPlacingType('ellipse')
     setSelectedId(null)
     setPendingPoints([])
-  }, [])
+  }, [shapes])
 
   const handleCanvasClick = useCallback((imagePoint) => {
     if (mode === 'place-first') {
@@ -82,11 +87,7 @@ export default function App() {
           const result = circumscribedCircle(p1, p2, imagePoint)
           if (result && result.r > 2) {
             const id = crypto.randomUUID()
-            setShapes(s => {
-              const used = new Set(s.map(sh => sh.color))
-              const color = COLORS.find(c => !used.has(c)) ?? COLORS[s.length % COLORS.length]
-              return [...s, { id, type: 'circle', color, ...result }]
-            })
+            setShapes(s => [...s, { id, type: 'circle', color: pendingColor, ...result }])
             setSelectedId(id)
           }
           return []
@@ -102,18 +103,14 @@ export default function App() {
         const result = fitEllipse([...prev, imagePoint])
         if (result && result.a > 2) {
           const id = crypto.randomUUID()
-          setShapes(s => {
-            const used = new Set(s.map(sh => sh.color))
-            const color = COLORS.find(c => !used.has(c)) ?? COLORS[s.length % COLORS.length]
-            return [...s, { id, type: 'ellipse', color, ...result }]
-          })
+          setShapes(s => [...s, { id, type: 'ellipse', color: pendingColor, ...result }])
           setSelectedId(id)
         }
         return []
       })
       setMode('idle')
     }
-  }, [mode, placingType])
+  }, [mode, placingType, pendingColor])
 
   const handleSelectShape = useCallback((id) => setSelectedId(id), [])
 
@@ -156,6 +153,7 @@ export default function App() {
           shapes={shapes}
           selectedId={selectedId}
           pendingPoints={pendingPoints}
+          pendingColor={pendingColor}
           zoomAnchor={zoomAnchor}
           onSetZoomAnchor={handleSetZoomAnchor}
           onCanvasClick={handleCanvasClick}

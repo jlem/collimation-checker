@@ -13,7 +13,7 @@ function getTooltipText(mode, placingType) {
 
 export default function ImageCanvas({
   image, mode, placingType, zoom, panOffset, setPanOffset,
-  shapes, selectedId, pendingPoints, zoomAnchor,
+  shapes, selectedId, pendingPoints, pendingColor, zoomAnchor,
   onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
 }) {
   const canvasRef = useRef(null)
@@ -24,7 +24,7 @@ export default function ImageCanvas({
   const dragStartRef = useRef(null)
 
   stateRef.current = {
-    image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, zoomAnchor,
+    image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, zoomAnchor,
     onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
   }
 
@@ -34,9 +34,9 @@ export default function ImageCanvas({
     const canvas = canvasRef.current
     if (!canvas || canvas.width === 0) return
     const ctx = canvas.getContext('2d')
-    const { image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, zoomAnchor } = stateRef.current
+    const { image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, zoomAnchor } = stateRef.current
     const mousePos = mousePosRef.current
-    const previewColor = COLORS[shapes.length % COLORS.length]
+    const previewColor = pendingColor ?? COLORS[shapes.length % COLORS.length]
 
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.fillStyle = '#0d0d0d'
@@ -247,7 +247,7 @@ export default function ImageCanvas({
 
   useEffect(() => {
     draw()
-  }, [image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, zoomAnchor, draw])
+  }, [image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, zoomAnchor, draw])
 
   // ─── Coordinate helpers ──────────────────────────────────────────────────────
 
