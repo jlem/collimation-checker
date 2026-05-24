@@ -38,10 +38,49 @@ function ZoomPanIcon() {
   )
 }
 
-function getTooltipText(mode, placingType) {
-  if (mode === 'place-first') return 'Place first point'
+function CirclePlacementIcon() {
+  const cx = 50, cy = 50, r = 38, dr = 10
+  const pts = [
+    { angle: -Math.PI / 2,      label: '1' },   // top
+    { angle: Math.PI / 6,       label: '2' },   // lower-right (30°)
+    { angle: 5 * Math.PI / 6,   label: '3' },   // lower-left  (150°)
+  ]
+  return (
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none"
+      stroke="currentColor" strokeWidth="1.5"
+      style={{ display: 'block', flexShrink: 0 }}>
+      <circle cx={cx} cy={cy} r={r} />
+      {pts.map(({ angle, label }) => {
+        const x = +(cx + r * Math.cos(angle)).toFixed(2)
+        const y = +(cy + r * Math.sin(angle)).toFixed(2)
+        return (
+          <g key={label}>
+            <circle cx={x} cy={y} r={dr} fill="#334155" stroke="none" />
+            <text x={x} y={y} textAnchor="middle" dy="0.35em"
+              fill="white" fontSize="12" fontWeight="bold" stroke="none">
+              {label}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+function getTooltipContent(mode, placingType) {
+  if (mode === 'place-first' && placingType === 'circle') {
+    return (
+      <>
+        <CirclePlacementIcon />
+        <span>Place 3 points around the perimeter of a circle in the image.</span>
+      </>
+    )
+  }
+  if (mode === 'place-second' && placingType === 'circle') return 'Place point 2 of 3'
+  if (mode === 'place-third'  && placingType === 'circle') return 'Place final point to complete the circle'
+  if (mode === 'place-first')  return 'Place first point'
   if (mode === 'place-second') return 'Place second point'
-  if (mode === 'place-third') return placingType === 'ellipse' ? 'Place third point' : 'Place final point to complete the circle'
+  if (mode === 'place-third')  return 'Place third point'
   if (mode === 'place-fourth') return 'Place final point to complete the ellipse'
   return null
 }
@@ -369,10 +408,9 @@ export default function ImageCanvas({
 
       const tip = tooltipRef.current
       if (tip) {
-        const text = getTooltipText(mode, placingType)
         tip.style.left = `${sx + 16}px`
         tip.style.top = `${sy + 16}px`
-        tip.style.opacity = text ? '1' : '0'
+        tip.style.opacity = PLACING_MODES.has(mode) ? '1' : '0'
       }
 
       const hint = zoomHintRef.current
@@ -516,8 +554,10 @@ export default function ImageCanvas({
         onClick={handleClick}
       />
       {swatchOverlay}
-      <div ref={tooltipRef} className="canvas-tooltip">
-        {getTooltipText(mode, placingType)}
+      <div ref={tooltipRef} className="canvas-tooltip"
+        style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12,
+                 maxWidth: 340, whiteSpace: 'normal', lineHeight: 1.4 }}>
+        {getTooltipContent(mode, placingType)}
       </div>
       <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 260, whiteSpace: 'normal', lineHeight: 1.5, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <ZoomPanIcon />
