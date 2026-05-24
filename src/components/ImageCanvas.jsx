@@ -519,9 +519,9 @@ export default function ImageCanvas({
       <div ref={tooltipRef} className="canvas-tooltip">
         {getTooltipText(mode, placingType)}
       </div>
-      <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 220, whiteSpace: 'normal', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: 7 }}>
+      <div ref={zoomHintRef} className="canvas-tooltip" style={{ maxWidth: 260, whiteSpace: 'normal', lineHeight: 1.5, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <ZoomPanIcon />
-        Use mouse wheel to zoom in and out. Click and drag to pan around.
+        <span>Use mouse wheel to zoom in and out. Click and drag to pan around.</span>
       </div>
     </div>
   )
