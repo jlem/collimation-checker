@@ -118,6 +118,35 @@ export default function ImageCanvas({
     }
     ctx.restore()
 
+    // ── Shape number labels (screen-space badges) ────────────────────────────
+    if (shapes.length > 0) {
+      const labelR = 11
+      ctx.save()
+      ctx.font = 'bold 11px system-ui'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      for (let i = 0; i < shapes.length; i++) {
+        const s = shapes[i]
+        let lx, ly
+        if (s.type === 'circle') {
+          lx = (s.cx + s.r) * zoom + panOffset.x
+          ly = (s.cy - s.r) * zoom + panOffset.y
+        } else {
+          const hw = Math.sqrt((s.a * Math.cos(s.angle)) ** 2 + (s.b * Math.sin(s.angle)) ** 2)
+          const hh = Math.sqrt((s.a * Math.sin(s.angle)) ** 2 + (s.b * Math.cos(s.angle)) ** 2)
+          lx = (s.cx + hw) * zoom + panOffset.x
+          ly = (s.cy - hh) * zoom + panOffset.y
+        }
+        ctx.fillStyle = '#334155'
+        ctx.beginPath()
+        ctx.arc(lx, ly, labelR, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.fillText(String(i + 1), lx, ly)
+      }
+      ctx.restore()
+    }
+
     // ── Placement previews ──────────────────────────────────────────────────
 
     // Numbered dots
