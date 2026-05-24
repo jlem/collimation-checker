@@ -3,6 +3,19 @@ import { COLORS, circumscribedCircle, fitEllipse } from '../constants'
 
 const PLACING_MODES = new Set(['place-first', 'place-second', 'place-third', 'place-fourth'])
 
+// Clamp panOffset so the image can never be dragged outside its own boundaries.
+// When the image is larger than the canvas the viewport must stay inside the image.
+// When the image is smaller the image must stay inside the canvas.
+function clampPan(pan, zoom, image, canvasW, canvasH) {
+  if (!image) return pan
+  const iw = image.naturalWidth * zoom
+  const ih = image.naturalHeight * zoom
+  return {
+    x: Math.min(Math.max(pan.x, Math.min(0, canvasW - iw)), Math.max(0, canvasW - iw)),
+    y: Math.min(Math.max(pan.y, Math.min(0, canvasH - ih)), Math.max(0, canvasH - ih)),
+  }
+}
+
 function PictureIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor"
@@ -436,7 +449,10 @@ export default function ImageCanvas({
         stateRef.current.onDismissZoomHint?.()
       }
       if (isDraggingRef.current) {
-        setPanOffset({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy })
+        const { image, zoom } = stateRef.current
+        const canvas = canvasRef.current
+        const raw = { x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy }
+        setPanOffset(clampPan(raw, zoom, image, canvas.width, canvas.height))
       }
     } else {
       mousePosRef.current = screenToImage(sx, sy)
@@ -502,14 +518,18 @@ export default function ImageCanvas({
       const rect = canvas.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
-      const { zoom, panOffset, onWheelZoom } = stateRef.current
+      const { zoom, panOffset, onWheelZoom, image } = stateRef.current
       const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15
-      const newZoom = Math.min(20, Math.max(0.1, zoom * factor))
+      const minZoom = image
+        ? Math.max(canvas.width, canvas.height) / Math.max(image.naturalWidth, image.naturalHeight)
+        : 0.1
+      const newZoom = Math.min(20, Math.max(minZoom, zoom * factor))
       const ratio = newZoom / zoom
-      onWheelZoom(newZoom, {
+      const rawPan = {
         x: sx + (panOffset.x - sx) * ratio,
         y: sy + (panOffset.y - sy) * ratio,
-      })
+      }
+      onWheelZoom(newZoom, clampPan(rawPan, newZoom, image, canvas.width, canvas.height))
     }
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onWheel)
