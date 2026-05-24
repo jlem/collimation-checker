@@ -1,8 +1,20 @@
 import { useRef, useEffect } from 'react'
 
+function TrashIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="2" y1="3.5" x2="11" y2="3.5" />
+      <path d="M4.5 3.5V2.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1" />
+      <path d="M3.5 3.5l.5 7.5a1 1 0 0 0 1 .9h3a1 1 0 0 0 1-.9l.5-7.5" />
+      <line x1="5.5" y1="6" x2="5.5" y2="9.5" />
+      <line x1="7.5" y1="6" x2="7.5" y2="9.5" />
+    </svg>
+  )
+}
+
 export default function Sidebar({
   image, mode, placingType, zoom, zoomAnchor, shapes, selectedId,
-  onImageUpload, onZoomChange, onAcceptZoom, onNewCircle, onNewEllipse, onSelectShape,
+  onImageUpload, onZoomChange, onAcceptZoom, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
 }) {
   const fileInputRef = useRef(null)
   const thumbRef = useRef(null)
@@ -132,7 +144,14 @@ export default function Sidebar({
                   onClick={() => onSelectShape(s.id)}
                 >
                   <span className="circle-dot" style={{ background: s.color }} />
-                  <span>{s.type === 'ellipse' ? 'Ellipse' : 'Circle'} {i + 1}</span>
+                  <span className="circle-label">{s.type === 'ellipse' ? 'Ellipse' : 'Circle'} {i + 1}</span>
+                  <button
+                    className="btn-delete"
+                    title="Remove"
+                    onClick={(e) => { e.stopPropagation(); onDeleteShape(s.id) }}
+                  >
+                    <TrashIcon />
+                  </button>
                 </div>
               ))}
               {selectedId && <p className="hint">Arrow keys move · +/- resize</p>}

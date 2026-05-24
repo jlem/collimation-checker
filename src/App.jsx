@@ -115,6 +115,11 @@ export default function App() {
 
   const handleSelectShape = useCallback((id) => setSelectedId(id), [])
 
+  const handleDeleteShape = useCallback((id) => {
+    setShapes(prev => prev.filter(s => s.id !== id))
+    setSelectedId(prev => prev === id ? null : prev)
+  }, [])
+
   const handleMoveShape = useCallback((dx, dy) => {
     setShapes(prev => prev.map(s =>
       s.id === selectedId ? { ...s, cx: s.cx + dx, cy: s.cy + dy } : s
@@ -168,6 +173,7 @@ export default function App() {
         onNewCircle={handleNewCircle}
         onNewEllipse={handleNewEllipse}
         onSelectShape={handleSelectShape}
+        onDeleteShape={handleDeleteShape}
       />
     </div>
   )
