@@ -18,6 +18,7 @@ export default function App() {
   const [showZoomHint, setShowZoomHint] = useState(false)
 
   const canvasSizeRef = useRef({ width: 0, height: 0 })
+  const fileInputRef = useRef(null)
 
   const handleCanvasSizeChange = useCallback((size) => {
     canvasSizeRef.current = size
@@ -38,6 +39,21 @@ export default function App() {
       y: (height - img.naturalHeight) / 2,
     })
   }, [])
+
+  const handleFileChange = useCallback((e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    e.target.value = ''
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const img = new Image()
+      img.onload = () => handleImageUpload(img)
+      img.src = ev.target.result
+    }
+    reader.readAsDataURL(file)
+  }, [handleImageUpload])
+
+  const handleUploadClick = useCallback(() => fileInputRef.current?.click(), [])
 
   const handleWheelZoom = useCallback((newZoom, newPanOffset) => {
     setZoom(newZoom)
@@ -135,6 +151,13 @@ export default function App() {
 
   return (
     <div className="app">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
       <div className="canvas-area">
         <ImageCanvas
           image={image}
@@ -156,6 +179,7 @@ export default function App() {
           onResizeShape={handleResizeShape}
           onColorChange={handleColorChange}
           onCanvasSizeChange={handleCanvasSizeChange}
+          onUploadClick={handleUploadClick}
         />
       </div>
       <Sidebar
@@ -164,7 +188,7 @@ export default function App() {
         placingType={placingType}
         shapes={shapes}
         selectedId={selectedId}
-        onImageUpload={handleImageUpload}
+        onUploadClick={handleUploadClick}
         onNewCircle={handleNewCircle}
         onNewEllipse={handleNewEllipse}
         onSelectShape={handleSelectShape}

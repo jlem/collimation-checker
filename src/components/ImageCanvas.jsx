@@ -3,6 +3,18 @@ import { COLORS, circumscribedCircle, fitEllipse } from '../constants'
 
 const PLACING_MODES = new Set(['place-first', 'place-second', 'place-third', 'place-fourth'])
 
+function PictureIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor"
+      strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"
+      style={{ display: 'block', flexShrink: 0 }}>
+      <rect x="1" y="2" width="12" height="10" rx="1.5" />
+      <circle cx="10.5" cy="5" r="1.2" />
+      <polyline points="1,9.5 4.5,6 7.5,9.5 9.5,7.5 13,9.5" />
+    </svg>
+  )
+}
+
 function ZoomPanIcon() {
   return (
     <svg
@@ -67,21 +79,56 @@ function CirclePlacementIcon() {
   )
 }
 
+function EllipsePlacementIcon() {
+  const cx = 50, cy = 50, a = 28, b = 16, dr = 9
+  const angle = 18 * Math.PI / 180
+  const cosA = Math.cos(angle), sinA = Math.sin(angle)
+  const pts = [
+    { px: cx + a * cosA,  py: cy + a * sinA,  label: '1' },
+    { px: cx - b * sinA,  py: cy + b * cosA,  label: '2' },
+    { px: cx - a * cosA,  py: cy - a * sinA,  label: '3' },
+    { px: cx + b * sinA,  py: cy - b * cosA,  label: '4' },
+  ]
+  return (
+    <svg width="80" height="80" viewBox="0 0 100 100" fill="none"
+      stroke="currentColor" strokeWidth="1.5"
+      style={{ display: 'block', flexShrink: 0 }}>
+      <ellipse cx={cx} cy={cy} rx={a} ry={b} transform={`rotate(18, ${cx}, ${cy})`} />
+      {pts.map(({ px, py, label }) => (
+        <g key={label}>
+          <circle cx={+px.toFixed(2)} cy={+py.toFixed(2)} r={dr} fill="#334155" stroke="none" />
+          <text x={+px.toFixed(2)} y={+py.toFixed(2)} textAnchor="middle" dy="0.35em"
+            fill="white" fontSize="12" fontWeight="bold" stroke="none">
+            {label}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 function getTooltipContent(mode, placingType) {
   if (mode === 'place-first' && placingType === 'circle') {
     return (
       <>
         <CirclePlacementIcon />
-        <span>Place 3 points around the perimeter of a circle in the image.</span>
+        <span>Place 3 points around the perimeter of a circle in the image, such as the edge of the mirror.</span>
       </>
     )
   }
-  if (mode === 'place-second' && placingType === 'circle') return 'Place point 2 of 3'
-  if (mode === 'place-third'  && placingType === 'circle') return 'Place final point to complete the circle'
-  if (mode === 'place-first')  return 'Place first point'
-  if (mode === 'place-second') return 'Place second point'
-  if (mode === 'place-third')  return 'Place third point'
-  if (mode === 'place-fourth') return 'Place final point to complete the ellipse'
+  if (mode === 'place-first' && placingType === 'ellipse') {
+    return (
+      <>
+        <EllipsePlacementIcon />
+        <span>Place 4 points around the perimeter of an elliptical shape in the image, such as the silhouette of the secondary mirror.</span>
+      </>
+    )
+  }
+  if (mode === 'place-second' && placingType === 'circle')  return 'Place point 2 of 3'
+  if (mode === 'place-third'  && placingType === 'circle')  return 'Place final point to complete the circle'
+  if (mode === 'place-second' && placingType === 'ellipse') return 'Place point 2 of 4'
+  if (mode === 'place-third'  && placingType === 'ellipse') return 'Place point 3 of 4'
+  if (mode === 'place-fourth' && placingType === 'ellipse') return 'Place final point to complete the ellipse'
   return null
 }
 
@@ -90,6 +137,7 @@ export default function ImageCanvas({
   shapes, selectedId, pendingPoints, pendingColor,
   onWheelZoom, showZoomHint, onDismissZoomHint,
   onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
+  onUploadClick,
 }) {
   const canvasRef = useRef(null)
   const tooltipRef = useRef(null)
@@ -119,14 +167,7 @@ export default function ImageCanvas({
     ctx.fillStyle = '#0d0d0d'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-    if (!image) {
-      ctx.fillStyle = '#444'
-      ctx.font = '15px system-ui, sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText('Upload an image to get started', canvas.width / 2, canvas.height / 2)
-      return
-    }
+    if (!image) return
 
     // Image
     ctx.save()
@@ -553,6 +594,27 @@ export default function ImageCanvas({
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
       />
+      {!image && (
+        <button
+          className="btn btn-blue"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 14,
+            padding: '10px 18px',
+            pointerEvents: 'auto',
+          }}
+          onClick={onUploadClick}
+        >
+          <PictureIcon />
+          Upload an image to get started
+        </button>
+      )}
       {swatchOverlay}
       <div ref={tooltipRef} className="canvas-tooltip"
         style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12,

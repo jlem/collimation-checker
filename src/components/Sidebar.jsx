@@ -1,5 +1,17 @@
 import { useRef, useEffect } from 'react'
 
+function PictureIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"
+      strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"
+      style={{ display: 'block', flexShrink: 0 }}>
+      <rect x="1" y="2" width="12" height="10" rx="1.5" />
+      <circle cx="10.5" cy="5" r="1.2" />
+      <polyline points="1,9.5 4.5,6 7.5,9.5 9.5,7.5 13,9.5" />
+    </svg>
+  )
+}
+
 function TrashIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -14,23 +26,9 @@ function TrashIcon() {
 
 export default function Sidebar({
   image, mode, placingType, shapes, selectedId,
-  onImageUpload, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
+  onUploadClick, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
 }) {
-  const fileInputRef = useRef(null)
   const thumbRef = useRef(null)
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0]
-    if (!file) return
-    e.target.value = ''
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      const img = new Image()
-      img.onload = () => onImageUpload(img)
-      img.src = ev.target.result
-    }
-    reader.readAsDataURL(file)
-  }
 
   // Thumbnail
   useEffect(() => {
@@ -93,10 +91,12 @@ export default function Sidebar({
   return (
     <div className="sidebar">
       <div className="sidebar-section">
-        <button className="btn btn-blue" onClick={() => fileInputRef.current?.click()}>
+        <button className="btn btn-blue"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}
+          onClick={onUploadClick}>
+          <PictureIcon />
           {image ? 'Change Image' : 'Upload Image'}
         </button>
-        <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
       </div>
 
       {image && (
