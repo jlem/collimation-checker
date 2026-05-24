@@ -13,8 +13,8 @@ function TrashIcon() {
 }
 
 export default function Sidebar({
-  image, mode, placingType, zoom, zoomAnchor, shapes, selectedId,
-  onImageUpload, onZoomChange, onAcceptZoom, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
+  image, mode, placingType, shapes, selectedId,
+  onImageUpload, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
 }) {
   const fileInputRef = useRef(null)
   const thumbRef = useRef(null)
@@ -104,23 +104,6 @@ export default function Sidebar({
           <div className="sidebar-section thumb-section">
             <canvas ref={thumbRef} style={{ width: '100%', height: 'auto', display: 'block' }} />
           </div>
-
-          {mode === 'zoom-setup' && (
-            <div className="sidebar-section">
-              <div className="section-title">Zoom Setup</div>
-              {!zoomAnchor
-                ? <p className="hint">Double-click anywhere on the image to set a zoom center point.</p>
-                : <>
-                    <span className="label">Zoom: <strong>{zoom.toFixed(1)}×</strong></span>
-                    <input type="range" min="1" max="10" step="0.1" value={zoom}
-                      onChange={(e) => onZoomChange(parseFloat(e.target.value))} className="slider" />
-                  </>
-              }
-              <button className="btn btn-green" onClick={onAcceptZoom}>
-                {zoomAnchor ? 'Accept Zoom' : 'Skip Zoom'}
-              </button>
-            </div>
-          )}
 
           {inShapeMode && (
             <div className="sidebar-section">

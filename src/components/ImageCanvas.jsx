@@ -13,8 +13,8 @@ function getTooltipText(mode, placingType) {
 
 export default function ImageCanvas({
   image, mode, placingType, zoom, panOffset, setPanOffset,
-  shapes, selectedId, pendingPoints, pendingColor, zoomAnchor,
-  onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
+  shapes, selectedId, pendingPoints, pendingColor,
+  onWheelZoom, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
 }) {
   const canvasRef = useRef(null)
   const tooltipRef = useRef(null)
@@ -24,8 +24,8 @@ export default function ImageCanvas({
   const dragStartRef = useRef(null)
 
   stateRef.current = {
-    image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, zoomAnchor,
-    onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
+    image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor,
+    onWheelZoom, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
   }
 
   // ─── Draw ───────────────────────────────────────────────────────────────────
@@ -239,23 +239,6 @@ export default function ImageCanvas({
       }
     }
 
-    // Zoom anchor crosshair
-    if (mode === 'zoom-setup' && zoomAnchor) {
-      const sx = zoomAnchor.x * zoom + panOffset.x
-      const sy = zoomAnchor.y * zoom + panOffset.y
-      const arm = 14
-      ctx.save()
-      ctx.strokeStyle = '#fff'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(sx - arm, sy); ctx.lineTo(sx + arm, sy)
-      ctx.moveTo(sx, sy - arm); ctx.lineTo(sx, sy + arm)
-      ctx.stroke()
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)'
-      ctx.lineWidth = 1
-      ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.stroke()
-      ctx.restore()
-    }
   }, [])
 
   // ─── Canvas resize ───────────────────────────────────────────────────────────
@@ -276,7 +259,7 @@ export default function ImageCanvas({
 
   useEffect(() => {
     draw()
-  }, [image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, zoomAnchor, draw])
+  }, [image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, pendingColor, draw])
 
   // ─── Coordinate helpers ──────────────────────────────────────────────────────
 
@@ -383,12 +366,26 @@ export default function ImageCanvas({
     }
   }, [screenToImage, hitTestShape])
 
-  const handleDblClick = useCallback((e) => {
-    if (stateRef.current.mode !== 'zoom-setup') return
-    const rect = canvasRef.current.getBoundingClientRect()
-    const sx = e.clientX - rect.left, sy = e.clientY - rect.top
-    stateRef.current.onSetZoomAnchor(screenToImage(sx, sy))
-  }, [screenToImage])
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onWheel = (e) => {
+      e.preventDefault()
+      const rect = canvas.getBoundingClientRect()
+      const sx = e.clientX - rect.left
+      const sy = e.clientY - rect.top
+      const { zoom, panOffset, onWheelZoom } = stateRef.current
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15
+      const newZoom = Math.min(20, Math.max(0.1, zoom * factor))
+      const ratio = newZoom / zoom
+      onWheelZoom(newZoom, {
+        x: sx + (panOffset.x - sx) * ratio,
+        y: sy + (panOffset.y - sy) * ratio,
+      })
+    }
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onWheel)
+  }, [])
 
   // ─── Keyboard ────────────────────────────────────────────────────────────────
 
@@ -407,7 +404,7 @@ export default function ImageCanvas({
 
   // ─── Cursor ──────────────────────────────────────────────────────────────────
 
-  const cursor = mode === 'zoom-setup' || PLACING_MODES.has(mode) ? 'crosshair' : 'default'
+  const cursor = PLACING_MODES.has(mode) ? 'crosshair' : 'default'
 
   // Color swatch overlay — shown to the right of the selected shape in idle mode
   let swatchOverlay = null
@@ -468,7 +465,6 @@ export default function ImageCanvas({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
-        onDoubleClick={handleDblClick}
       />
       {swatchOverlay}
       <div ref={tooltipRef} className="canvas-tooltip">
