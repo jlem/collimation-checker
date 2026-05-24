@@ -1,20 +1,26 @@
 import { useRef, useEffect, useCallback } from 'react'
-import { COLORS } from '../constants'
+import { COLORS, circumscribedCircle } from '../constants'
+
+const TOOLTIP_TEXT = {
+  'place-first': 'Place first point',
+  'place-second': 'Place second point',
+  'place-third': 'Place final point to complete the circle',
+}
 
 export default function ImageCanvas({
   image, mode, zoom, panOffset, setPanOffset,
-  circles, selectedId, pendingPoint, zoomAnchor,
+  circles, selectedId, pendingPoints, zoomAnchor,
   onSetZoomAnchor, onCanvasClick, onSelectCircle, onMoveCircle, onResizeCircle, onCanvasSizeChange,
 }) {
   const canvasRef = useRef(null)
+  const tooltipRef = useRef(null)
   const stateRef = useRef({})
-  const mousePosRef = useRef(null)   // image-space coords of cursor
+  const mousePosRef = useRef(null)
   const isDraggingRef = useRef(false)
-  const dragStartRef = useRef(null)  // { mouseX, mouseY, panX, panY }
+  const dragStartRef = useRef(null)
 
-  // Keep stateRef current every render so event handlers never have stale closures
   stateRef.current = {
-    image, mode, zoom, panOffset, circles, selectedId, pendingPoint, zoomAnchor,
+    image, mode, zoom, panOffset, circles, selectedId, pendingPoints, zoomAnchor,
     onSetZoomAnchor, onCanvasClick, onSelectCircle, onMoveCircle, onResizeCircle,
   }
 
@@ -24,8 +30,9 @@ export default function ImageCanvas({
     const canvas = canvasRef.current
     if (!canvas || canvas.width === 0) return
     const ctx = canvas.getContext('2d')
-    const { image, mode, zoom, panOffset, circles, selectedId, pendingPoint, zoomAnchor } = stateRef.current
+    const { image, mode, zoom, panOffset, circles, selectedId, pendingPoints, zoomAnchor } = stateRef.current
     const mousePos = mousePosRef.current
+    const previewColor = COLORS[circles.length % COLORS.length]
 
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.fillStyle = '#0d0d0d'
@@ -46,7 +53,7 @@ export default function ImageCanvas({
     ctx.drawImage(image, 0, 0)
     ctx.restore()
 
-    // Circles (drawn in image-space so lines scale correctly)
+    // Placed circles
     ctx.save()
     ctx.setTransform(zoom, 0, 0, zoom, panOffset.x, panOffset.y)
     for (const c of circles) {
@@ -60,13 +67,11 @@ export default function ImageCanvas({
       ctx.stroke()
 
       ctx.beginPath()
-      ctx.moveTo(c.cx - c.r, c.cy)
-      ctx.lineTo(c.cx + c.r, c.cy)
+      ctx.moveTo(c.cx - c.r, c.cy); ctx.lineTo(c.cx + c.r, c.cy)
       ctx.stroke()
 
       ctx.beginPath()
-      ctx.moveTo(c.cx, c.cy - c.r)
-      ctx.lineTo(c.cx, c.cy + c.r)
+      ctx.moveTo(c.cx, c.cy - c.r); ctx.lineTo(c.cx, c.cy + c.r)
       ctx.stroke()
 
       if (isSelected) {
@@ -81,51 +86,79 @@ export default function ImageCanvas({
     }
     ctx.restore()
 
-    // Live preview while placing second diameter point
-    if (mode === 'place-second' && pendingPoint && mousePos) {
-      const p1 = pendingPoint
-      const p2 = mousePos
-      const cx = (p1.x + p2.x) / 2
-      const cy = (p1.y + p2.y) / 2
-      const r = Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2
-      const previewColor = COLORS[circles.length % COLORS.length]
+    // ── Placement previews ──────────────────────────────────────────────────
 
+    // Numbered dots for each pending point
+    if (pendingPoints.length > 0) {
       ctx.save()
       ctx.setTransform(zoom, 0, 0, zoom, panOffset.x, panOffset.y)
-      ctx.globalAlpha = 0.65
-      ctx.strokeStyle = previewColor
-      ctx.lineWidth = 1.5 / zoom
-
-      if (r > 2) {
+      const dotR = 7.5 / zoom
+      for (let i = 0; i < pendingPoints.length; i++) {
+        const pt = pendingPoints[i]
         ctx.setLineDash([])
-        ctx.beginPath()
-        ctx.arc(cx, cy, r, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(cx - r, cy)
-        ctx.lineTo(cx + r, cy)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(cx, cy - r)
-        ctx.lineTo(cx, cy + r)
-        ctx.stroke()
-      }
+        ctx.globalAlpha = 1
 
-      // Diameter guide line
+        ctx.fillStyle = previewColor
+        ctx.beginPath()
+        ctx.arc(pt.x, pt.y, dotR, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)'
+        ctx.lineWidth = 1 / zoom
+        ctx.beginPath()
+        ctx.arc(pt.x, pt.y, dotR, 0, Math.PI * 2)
+        ctx.stroke()
+
+        ctx.fillStyle = '#fff'
+        ctx.font = `bold ${15 / zoom}px system-ui`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(String(i + 1), pt.x, pt.y)
+      }
+      ctx.restore()
+    }
+
+    // Dashed guide line from point 1 to cursor (place-second)
+    if (mode === 'place-second' && pendingPoints.length === 1 && mousePos) {
+      ctx.save()
+      ctx.setTransform(zoom, 0, 0, zoom, panOffset.x, panOffset.y)
+      ctx.globalAlpha = 0.4
+      ctx.strokeStyle = previewColor
+      ctx.lineWidth = 1 / zoom
       ctx.setLineDash([5 / zoom, 5 / zoom])
       ctx.beginPath()
-      ctx.moveTo(p1.x, p1.y)
-      ctx.lineTo(p2.x, p2.y)
+      ctx.moveTo(pendingPoints[0].x, pendingPoints[0].y)
+      ctx.lineTo(mousePos.x, mousePos.y)
       ctx.stroke()
       ctx.setLineDash([])
-
-      // First-point dot
-      ctx.globalAlpha = 1
-      ctx.fillStyle = previewColor
-      ctx.beginPath()
-      ctx.arc(p1.x, p1.y, 4 / zoom, 0, Math.PI * 2)
-      ctx.fill()
       ctx.restore()
+    }
+
+    // Live circumscribed circle preview from points 1+2 to cursor (place-third)
+    if (mode === 'place-third' && pendingPoints.length === 2 && mousePos) {
+      const circ = circumscribedCircle(pendingPoints[0], pendingPoints[1], mousePos)
+      if (circ && circ.r > 2 && circ.r < 1e6) {
+        ctx.save()
+        ctx.setTransform(zoom, 0, 0, zoom, panOffset.x, panOffset.y)
+        ctx.globalAlpha = 0.65
+        ctx.strokeStyle = previewColor
+        ctx.lineWidth = 1.5 / zoom
+        ctx.setLineDash([])
+
+        ctx.beginPath()
+        ctx.arc(circ.cx, circ.cy, circ.r, 0, Math.PI * 2)
+        ctx.stroke()
+
+        ctx.beginPath()
+        ctx.moveTo(circ.cx - circ.r, circ.cy); ctx.lineTo(circ.cx + circ.r, circ.cy)
+        ctx.stroke()
+
+        ctx.beginPath()
+        ctx.moveTo(circ.cx, circ.cy - circ.r); ctx.lineTo(circ.cx, circ.cy + circ.r)
+        ctx.stroke()
+
+        ctx.restore()
+      }
     }
 
     // Zoom anchor crosshair
@@ -147,7 +180,7 @@ export default function ImageCanvas({
       ctx.stroke()
       ctx.restore()
     }
-  }, []) // reads everything from refs — no deps needed
+  }, [])
 
   // ─── Canvas resize ───────────────────────────────────────────────────────────
 
@@ -165,10 +198,9 @@ export default function ImageCanvas({
     return () => ro.disconnect()
   }, [draw, onCanvasSizeChange])
 
-  // Redraw on any state change
   useEffect(() => {
     draw()
-  }, [image, mode, zoom, panOffset, circles, selectedId, pendingPoint, zoomAnchor, draw])
+  }, [image, mode, zoom, panOffset, circles, selectedId, pendingPoints, zoomAnchor, draw])
 
   // ─── Coordinate helpers ──────────────────────────────────────────────────────
 
@@ -223,9 +255,18 @@ export default function ImageCanvas({
         })
       }
     } else {
-      // Hover — update cursor position for live preview
       mousePosRef.current = screenToImage(sx, sy)
-      if (stateRef.current.mode === 'place-second') draw()
+      const { mode } = stateRef.current
+      if (mode === 'place-second' || mode === 'place-third') draw()
+
+      // Update tooltip position and visibility via direct DOM (avoids re-renders)
+      const tip = tooltipRef.current
+      if (tip) {
+        const text = TOOLTIP_TEXT[mode]
+        tip.style.left = `${sx + 16}px`
+        tip.style.top = `${sy + 16}px`
+        tip.style.opacity = text ? '1' : '0'
+      }
     }
   }, [screenToImage, setPanOffset, draw])
 
@@ -235,9 +276,11 @@ export default function ImageCanvas({
 
   const handleMouseLeave = useCallback(() => {
     dragStartRef.current = null
+    if (tooltipRef.current) tooltipRef.current.style.opacity = '0'
     if (mousePosRef.current !== null) {
       mousePosRef.current = null
-      if (stateRef.current.mode === 'place-second') draw()
+      const { mode } = stateRef.current
+      if (mode === 'place-second' || mode === 'place-third') draw()
     }
   }, [draw])
 
@@ -251,7 +294,7 @@ export default function ImageCanvas({
     const sy = e.clientY - rect.top
     const { mode, onCanvasClick, onSelectCircle } = stateRef.current
 
-    if (mode === 'place-first' || mode === 'place-second') {
+    if (mode === 'place-first' || mode === 'place-second' || mode === 'place-third') {
       onCanvasClick(screenToImage(sx, sy))
     } else if (mode === 'idle') {
       const hit = hitTestCircle(sx, sy)
@@ -295,20 +338,25 @@ export default function ImageCanvas({
   // ─── Cursor ──────────────────────────────────────────────────────────────────
 
   const cursor =
-    mode === 'zoom-setup' || mode === 'place-first' || mode === 'place-second'
+    mode === 'zoom-setup' || mode === 'place-first' || mode === 'place-second' || mode === 'place-third'
       ? 'crosshair'
       : 'default'
 
   return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: '100%', height: '100%', display: 'block', cursor }}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseLeave}
-      onClick={handleClick}
-      onDoubleClick={handleDblClick}
-    />
+    <div className="canvas-wrapper">
+      <canvas
+        ref={canvasRef}
+        style={{ width: '100%', height: '100%', display: 'block', cursor }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleClick}
+        onDoubleClick={handleDblClick}
+      />
+      <div ref={tooltipRef} className="canvas-tooltip">
+        {TOOLTIP_TEXT[mode]}
+      </div>
+    </div>
   )
 }

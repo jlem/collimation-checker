@@ -44,8 +44,8 @@ export default function Sidebar({
     }
   }, [image, circles])
 
-  const inCircleMode = mode === 'idle' || mode === 'place-first' || mode === 'place-second'
-  const isPlacing = mode === 'place-first' || mode === 'place-second'
+  const inCircleMode = mode === 'idle' || mode === 'place-first' || mode === 'place-second' || mode === 'place-third'
+  const isPlacing = mode === 'place-first' || mode === 'place-second' || mode === 'place-third'
 
   return (
     <div className="sidebar">
@@ -106,10 +106,13 @@ export default function Sidebar({
                 + New Circle
               </button>
               {mode === 'place-first' && (
-                <p className="hint">Click a point on the image for one end of the diameter.</p>
+                <p className="hint">Click point 1 of 3 anywhere on the circle's edge.</p>
               )}
               {mode === 'place-second' && (
-                <p className="hint">Click a second point to complete the circle.</p>
+                <p className="hint">Click point 2 of 3 on the circle's edge.</p>
+              )}
+              {mode === 'place-third' && (
+                <p className="hint">Click point 3 of 3 — the circle will be drawn through all three points.</p>
               )}
             </div>
           )}

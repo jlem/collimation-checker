@@ -1,18 +1,18 @@
 import { useState, useRef, useCallback } from 'react'
 import ImageCanvas from './components/ImageCanvas'
 import Sidebar from './components/Sidebar'
-import { COLORS } from './constants'
+import { COLORS, circumscribedCircle } from './constants'
 import './App.css'
 
 export default function App() {
   const [image, setImage] = useState(null)
-  const [mode, setMode] = useState('upload') // upload | zoom-setup | idle | place-first | place-second
+  const [mode, setMode] = useState('upload') // upload | zoom-setup | idle | place-first | place-second | place-third
   const [zoom, setZoom] = useState(1)
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
-  const [zoomAnchor, setZoomAnchor] = useState(null) // image-space {x,y}
+  const [zoomAnchor, setZoomAnchor] = useState(null)
   const [circles, setCircles] = useState([])
   const [selectedId, setSelectedId] = useState(null)
-  const [pendingPoint, setPendingPoint] = useState(null) // first click when placing a circle
+  const [pendingPoints, setPendingPoints] = useState([]) // accumulates up to 2 points before circle is placed
 
   const canvasSizeRef = useRef({ width: 0, height: 0 })
 
@@ -27,7 +27,7 @@ export default function App() {
     setZoom(1)
     setCircles([])
     setSelectedId(null)
-    setPendingPoint(null)
+    setPendingPoints([])
     setZoomAnchor(null)
     setPanOffset({
       x: (width - img.naturalWidth) / 2,
@@ -56,31 +56,33 @@ export default function App() {
   const handleNewCircle = useCallback(() => {
     setMode('place-first')
     setSelectedId(null)
-    setPendingPoint(null)
+    setPendingPoints([])
   }, [])
 
   const handleCanvasClick = useCallback((imagePoint) => {
     if (mode === 'place-first') {
-      setPendingPoint(imagePoint)
+      setPendingPoints([imagePoint])
       setMode('place-second')
-    } else if (mode === 'place-second' && pendingPoint) {
-      const p1 = pendingPoint
-      const p2 = imagePoint
-      const cx = (p1.x + p2.x) / 2
-      const cy = (p1.y + p2.y) / 2
-      const r = Math.hypot(p2.x - p1.x, p2.y - p1.y) / 2
-      if (r > 2) {
-        const id = crypto.randomUUID()
-        setCircles(prev => {
-          const color = COLORS[prev.length % COLORS.length]
-          return [...prev, { id, cx, cy, r, color }]
-        })
-        setSelectedId(id)
-      }
-      setPendingPoint(null)
+    } else if (mode === 'place-second') {
+      setPendingPoints(prev => [...prev, imagePoint])
+      setMode('place-third')
+    } else if (mode === 'place-third') {
+      setPendingPoints(prev => {
+        const [p1, p2] = prev
+        const result = circumscribedCircle(p1, p2, imagePoint)
+        if (result && result.r > 2) {
+          const id = crypto.randomUUID()
+          setCircles(c => {
+            const color = COLORS[c.length % COLORS.length]
+            return [...c, { id, ...result, color }]
+          })
+          setSelectedId(id)
+        }
+        return []
+      })
       setMode('idle')
     }
-  }, [mode, pendingPoint])
+  }, [mode])
 
   const handleSelectCircle = useCallback((id) => {
     setSelectedId(id)
@@ -109,7 +111,7 @@ export default function App() {
           setPanOffset={setPanOffset}
           circles={circles}
           selectedId={selectedId}
-          pendingPoint={pendingPoint}
+          pendingPoints={pendingPoints}
           zoomAnchor={zoomAnchor}
           onSetZoomAnchor={handleSetZoomAnchor}
           onCanvasClick={handleCanvasClick}
