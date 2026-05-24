@@ -14,7 +14,7 @@ function getTooltipText(mode, placingType) {
 export default function ImageCanvas({
   image, mode, placingType, zoom, panOffset, setPanOffset,
   shapes, selectedId, pendingPoints, zoomAnchor,
-  onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onCanvasSizeChange,
+  onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange, onCanvasSizeChange,
 }) {
   const canvasRef = useRef(null)
   const tooltipRef = useRef(null)
@@ -25,7 +25,7 @@ export default function ImageCanvas({
 
   stateRef.current = {
     image, mode, placingType, zoom, panOffset, shapes, selectedId, pendingPoints, zoomAnchor,
-    onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape,
+    onSetZoomAnchor, onCanvasClick, onSelectShape, onMoveShape, onResizeShape, onColorChange,
   }
 
   // ─── Draw ───────────────────────────────────────────────────────────────────
@@ -380,6 +380,55 @@ export default function ImageCanvas({
 
   const cursor = mode === 'zoom-setup' || PLACING_MODES.has(mode) ? 'crosshair' : 'default'
 
+  // Color swatch overlay — shown to the right of the selected shape in idle mode
+  let swatchOverlay = null
+  if (selectedId && mode === 'idle') {
+    const sel = shapes.find(s => s.id === selectedId)
+    if (sel) {
+      let rightEdge
+      if (sel.type === 'circle') {
+        rightEdge = sel.cx + sel.r
+      } else {
+        const hw = Math.sqrt((sel.a * Math.cos(sel.angle)) ** 2 + (sel.b * Math.sin(sel.angle)) ** 2)
+        rightEdge = sel.cx + hw
+      }
+      const screenX = rightEdge * zoom + panOffset.x
+      const screenY = sel.cy * zoom + panOffset.y
+      const swatchSize = 20
+      const gap = 6
+      const totalH = COLORS.length * (swatchSize + gap) - gap
+      swatchOverlay = (
+        <div style={{
+          position: 'absolute',
+          left: Math.round(screenX) + 12,
+          top: Math.round(screenY - totalH / 2),
+          display: 'flex',
+          flexDirection: 'column',
+          gap: gap + 'px',
+          pointerEvents: 'none',
+        }}>
+          {COLORS.map(c => (
+            <div
+              key={c}
+              onMouseDown={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onColorChange(selectedId, c) }}
+              style={{
+                width: swatchSize,
+                height: swatchSize,
+                borderRadius: '50%',
+                background: c,
+                cursor: 'pointer',
+                border: sel.color === c ? '2.5px solid #fff' : '2px solid rgba(255,255,255,0.25)',
+                boxSizing: 'border-box',
+                pointerEvents: 'auto',
+              }}
+            />
+          ))}
+        </div>
+      )
+    }
+  }
+
   return (
     <div className="canvas-wrapper">
       <canvas
@@ -392,6 +441,7 @@ export default function ImageCanvas({
         onClick={handleClick}
         onDoubleClick={handleDblClick}
       />
+      {swatchOverlay}
       <div ref={tooltipRef} className="canvas-tooltip">
         {getTooltipText(mode, placingType)}
       </div>

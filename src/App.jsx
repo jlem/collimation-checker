@@ -83,7 +83,8 @@ export default function App() {
           if (result && result.r > 2) {
             const id = crypto.randomUUID()
             setShapes(s => {
-              const color = COLORS[s.length % COLORS.length]
+              const used = new Set(s.map(sh => sh.color))
+              const color = COLORS.find(c => !used.has(c)) ?? COLORS[s.length % COLORS.length]
               return [...s, { id, type: 'circle', color, ...result }]
             })
             setSelectedId(id)
@@ -102,7 +103,8 @@ export default function App() {
         if (result && result.a > 2) {
           const id = crypto.randomUUID()
           setShapes(s => {
-            const color = COLORS[s.length % COLORS.length]
+            const used = new Set(s.map(sh => sh.color))
+            const color = COLORS.find(c => !used.has(c)) ?? COLORS[s.length % COLORS.length]
             return [...s, { id, type: 'ellipse', color, ...result }]
           })
           setSelectedId(id)
@@ -114,6 +116,10 @@ export default function App() {
   }, [mode, placingType])
 
   const handleSelectShape = useCallback((id) => setSelectedId(id), [])
+
+  const handleColorChange = useCallback((id, color) => {
+    setShapes(prev => prev.map(s => s.id === id ? { ...s, color } : s))
+  }, [])
 
   const handleDeleteShape = useCallback((id) => {
     setShapes(prev => prev.filter(s => s.id !== id))
@@ -156,6 +162,7 @@ export default function App() {
           onSelectShape={handleSelectShape}
           onMoveShape={handleMoveShape}
           onResizeShape={handleResizeShape}
+          onColorChange={handleColorChange}
           onCanvasSizeChange={handleCanvasSizeChange}
         />
       </div>
