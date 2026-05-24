@@ -128,14 +128,14 @@ export default function ImageCanvas({
       for (let i = 0; i < shapes.length; i++) {
         const s = shapes[i]
         let lx, ly
+        const sq2 = Math.SQRT2
         if (s.type === 'circle') {
-          lx = (s.cx + s.r) * zoom + panOffset.x
-          ly = (s.cy - s.r) * zoom + panOffset.y
+          lx = (s.cx + s.r / sq2) * zoom + panOffset.x
+          ly = (s.cy - s.r / sq2) * zoom + panOffset.y
         } else {
-          const hw = Math.sqrt((s.a * Math.cos(s.angle)) ** 2 + (s.b * Math.sin(s.angle)) ** 2)
-          const hh = Math.sqrt((s.a * Math.sin(s.angle)) ** 2 + (s.b * Math.cos(s.angle)) ** 2)
-          lx = (s.cx + hw) * zoom + panOffset.x
-          ly = (s.cy - hh) * zoom + panOffset.y
+          const cosA = Math.cos(s.angle), sinA = Math.sin(s.angle)
+          lx = (s.cx + (s.a * cosA + s.b * sinA) / sq2) * zoom + panOffset.x
+          ly = (s.cy + (s.a * sinA - s.b * cosA) / sq2) * zoom + panOffset.y
         }
         ctx.fillStyle = '#334155'
         ctx.beginPath()
