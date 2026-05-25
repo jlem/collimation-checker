@@ -26,7 +26,7 @@ function TrashIcon() {
 
 export default function Sidebar({
   image, mode, placingType, shapes, selectedId,
-  onUploadClick, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape,
+  onUploadClick, onNewCircle, onNewEllipse, onSelectShape, onDeleteShape, onNameChange,
 }) {
   const thumbRef = useRef(null)
 
@@ -127,7 +127,15 @@ export default function Sidebar({
                   onClick={() => onSelectShape(s.id)}
                 >
                   <span className="circle-dot" style={{ background: s.color }} />
-                  <span className="circle-label">{s.type === 'ellipse' ? 'Ellipse' : 'Circle'} {i + 1}</span>
+                  <input
+                    className="shape-name-input"
+                    value={s.name ?? (s.type === 'ellipse' ? `Ellipse ${i + 1}` : `Circle ${i + 1}`)}
+                    onChange={e => onNameChange(s.id, e.target.value)}
+                    onKeyDown={e => {
+                      e.stopPropagation()
+                      if (e.key === 'Enter') e.target.blur()
+                    }}
+                  />
                   <button
                     className="btn-delete"
                     title="Remove"

@@ -249,13 +249,13 @@ export default function ImageCanvas({
     }
     ctx.restore()
 
-    // ── Shape number labels (screen-space badges) ────────────────────────────
+    // ── Shape name labels (screen-space pill badges) ─────────────────────────
     if (shapes.length > 0) {
-      const labelR = 11
       ctx.save()
       ctx.font = 'bold 11px system-ui'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
+      const ph = 18, pr = 9, padX = 7
       for (let i = 0; i < shapes.length; i++) {
         const s = shapes[i]
         let lx, ly
@@ -268,12 +268,14 @@ export default function ImageCanvas({
           lx = (s.cx + (s.a * cosA + s.b * sinA) / sq2) * zoom + panOffset.x
           ly = (s.cy + (s.a * sinA - s.b * cosA) / sq2) * zoom + panOffset.y
         }
+        const label = s.name || String(i + 1)
+        const pw = Math.max(ph, ctx.measureText(label).width + padX * 2)
         ctx.fillStyle = '#334155'
         ctx.beginPath()
-        ctx.arc(lx, ly, labelR, 0, Math.PI * 2)
+        ctx.roundRect(lx - pw / 2, ly - ph / 2, pw, ph, pr)
         ctx.fill()
         ctx.fillStyle = '#fff'
-        ctx.fillText(String(i + 1), lx, ly)
+        ctx.fillText(label, lx, ly)
       }
       ctx.restore()
     }
@@ -474,7 +476,7 @@ export default function ImageCanvas({
       if (hint) {
         hint.style.left = `${sx + 16}px`
         hint.style.top = `${sy + 16}px`
-        hint.style.opacity = showZoomHint ? '1' : '0'
+        hint.style.opacity = showZoomHint && !PLACING_MODES.has(mode) ? '1' : '0'
       }
     }
   }, [screenToImage, setPanOffset, draw])
