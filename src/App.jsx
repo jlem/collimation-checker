@@ -70,6 +70,7 @@ export default function App() {
     setPlacingType('circle')
     setSelectedId(null)
     setPendingPoints([])
+    setShowZoomHint(false)
   }, [shapes])
 
   const handleNewEllipse = useCallback(() => {
@@ -79,6 +80,7 @@ export default function App() {
     setPlacingType('ellipse')
     setSelectedId(null)
     setPendingPoints([])
+    setShowZoomHint(false)
   }, [shapes])
 
   const handleCanvasClick = useCallback((imagePoint) => {
@@ -97,7 +99,10 @@ export default function App() {
           const result = circumscribedCircle(p1, p2, imagePoint)
           if (result && result.r > 2) {
             const id = crypto.randomUUID()
-            setShapes(s => [...s, { id, type: 'circle', color: pendingColor, ...result }])
+            setShapes(s => {
+              const n = s.filter(sh => sh.type === 'circle').length + 1
+              return [...s, { id, type: 'circle', name: `Circle ${n}`, color: pendingColor, ...result }]
+            })
             setSelectedId(id)
           }
           return []
@@ -113,7 +118,10 @@ export default function App() {
         const result = fitEllipse([...prev, imagePoint])
         if (result && result.a > 2) {
           const id = crypto.randomUUID()
-          setShapes(s => [...s, { id, type: 'ellipse', color: pendingColor, ...result }])
+          setShapes(s => {
+            const n = s.filter(sh => sh.type === 'ellipse').length + 1
+            return [...s, { id, type: 'ellipse', name: `Ellipse ${n}`, color: pendingColor, ...result }]
+          })
           setSelectedId(id)
         }
         return []
@@ -123,6 +131,10 @@ export default function App() {
   }, [mode, placingType, pendingColor])
 
   const handleSelectShape = useCallback((id) => setSelectedId(id), [])
+
+  const handleNameChange = useCallback((id, name) => {
+    setShapes(prev => prev.map(s => s.id === id ? { ...s, name } : s))
+  }, [])
 
   const handleColorChange = useCallback((id, color) => {
     setShapes(prev => prev.map(s => s.id === id ? { ...s, color } : s))
@@ -193,6 +205,7 @@ export default function App() {
         onNewEllipse={handleNewEllipse}
         onSelectShape={handleSelectShape}
         onDeleteShape={handleDeleteShape}
+        onNameChange={handleNameChange}
       />
     </div>
   )

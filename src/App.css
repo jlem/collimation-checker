@@ -124,6 +124,26 @@
   flex: 1;
 }
 
+.shape-name-input {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: inherit;
+  font-size: 13px;
+  font-family: inherit;
+  padding: 0;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.shape-name-input:focus {
+  outline: none;
+  cursor: text;
+  border-bottom-color: #5b8af5;
+}
+
 .btn-delete {
   display: flex;
   align-items: center;
